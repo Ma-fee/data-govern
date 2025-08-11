@@ -2,6 +2,9 @@ import asyncio
 import aiomysql
 from typing import List, Dict, Any, Optional
 
+from env import MysqlDataBaseConfig
+
+
 class AsyncMySQLClient:
     def __init__(self, host: str, port: int, user: str, password: str, db: str):
         """
@@ -142,6 +145,8 @@ async def search_desc_by_table_names(table_name_list : list, db_client: AsyncMyS
             })
 
         return ans
+    except Exception as e:
+        print(f"查询失败: {e}")
     finally:
         # 关闭连接
         await db_client.close()
@@ -186,11 +191,11 @@ async def insert(data : list[dict[str, Any]], db_client: AsyncMySQLClient):
 
 # 创建数据库客户端实例
 db_client = AsyncMySQLClient(
-    host='ngsk.tech',
-    port=33306,
-    user='root',
-    password='ngsk0809cruise',
-    db='data_governance'
+    host=MysqlDataBaseConfig.db_host,
+    port=MysqlDataBaseConfig.db_port,
+    user=MysqlDataBaseConfig.db_username,
+    password=MysqlDataBaseConfig.db_password,
+    db=MysqlDataBaseConfig.db_database
 )
 async def get_db():
     # 创建数据库客户端实例

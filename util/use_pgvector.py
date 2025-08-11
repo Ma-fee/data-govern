@@ -2,13 +2,15 @@ import psycopg2
 from psycopg2.extras import execute_values
 import numpy as np
 
+from env import PgvectorDataBaseConfig
+
 # 数据库连接配置
 DB_CONFIG = {
-    "host": "192.168.5.30",
-    "database": "vectordb",
-    "user": "myuser",
-    "password": "mypassword",
-    "port": 5432
+    "host": PgvectorDataBaseConfig.db_host,
+    "database": PgvectorDataBaseConfig.db_database,
+    "user": PgvectorDataBaseConfig.db_username,
+    "password": PgvectorDataBaseConfig.db_password,
+    "port": PgvectorDataBaseConfig.db_port
 }
 
 

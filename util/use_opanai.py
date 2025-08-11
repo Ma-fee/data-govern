@@ -1,14 +1,20 @@
 from openai import AsyncOpenAI
 
-client = AsyncOpenAI(
-    api_key="gpustack_951f92355e6781a5_5d17650a3e7135c5430512e5117362fb",
-    base_url="http://192.168.5.20:4090/v1",
+from env import LlmBaseConfig, EmbBaseConfig
+
+llm_client = AsyncOpenAI(
+    api_key=LlmBaseConfig.api_key,
+    base_url=LlmBaseConfig.base_url,
 )
 
+emb_client = AsyncOpenAI(
+    api_key=EmbBaseConfig.api_key,
+    base_url=EmbBaseConfig.base_url,
+)
 
 async def generation_rule(prompt):
-  response = await client.chat.completions.create(
-    model="qwen3-30b-a3b-instruct-2507",
+  response = await llm_client.chat.completions.create(
+    model=LlmBaseConfig.model_name,
     messages=prompt,
     n = 1,
     stream = False,
@@ -22,8 +28,8 @@ async def generation_rule(prompt):
   return response.choices[0].message.content
 
 async def generation_vector(text):
-  response = await client.embeddings.create(
-    model="bge-m3",  # 替换为实际的向量模型名称
+  response = await emb_client.embeddings.create(
+    model=EmbBaseConfig.model_name,  # 替换为实际的向量模型名称
     input=text,
     encoding_format="float"
   )
@@ -52,8 +58,8 @@ async def rerank_documents(query, documents, top_n=None):
       }
     ]
 
-    response = await client.chat.completions.create(
-      model="qwen3-30b-a3b-instruct-2507",  # 使用已知可用的模型
+    response = await llm_client.chat.completions.create(
+      model=LlmBaseConfig.model_name,  # 使用已知可用的模型
       messages=messages,
       temperature=0.0,
       max_tokens=100
