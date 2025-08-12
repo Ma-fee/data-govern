@@ -14,9 +14,9 @@ from util.log_util import logger
 @asynccontextmanager
 async def lifespan(app : FastAPI):
     # logger.info(f'{AppConfig.app_name}开始启动，当前运行环境{os.environ.get('APP_ENV', '未读取到环境变量APP_ENV')}')
-    print(f'开始启动')
+    logger.info(f'开始启动')
     yield
-    print(f'关闭成功')
+    logger.info(f'关闭成功')
 
 app = FastAPI(title="RAG SQL Generator API", description="调用RAG生成SQL语句的后端服务", lifespan=lifespan)
 
