@@ -64,7 +64,6 @@ class GetConfig:
         # 加载配置
         load_dotenv(env_file)
         print(f'当前运行环境为：{run_env}')
-        print(os.getenv("DB_HOST"))
 
 # 实例化获取配置类
 get_config = GetConfig()
