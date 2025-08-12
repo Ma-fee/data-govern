@@ -1,4 +1,10 @@
 # local file
 .idea
 .vscode
+
+
+
+
 *.log
+*.xlsx
+*.txt
