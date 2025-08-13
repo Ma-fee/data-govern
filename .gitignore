@@ -6,5 +6,6 @@
 
 
 *.log
+*.tar
 /data_preparation/*.xlsx
 /data_preparation/*.txt
