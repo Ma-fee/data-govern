@@ -15,7 +15,7 @@ RUN pip install --no-cache-dir -i https://mirrors.aliyun.com/pypi/simple/ -r req
 
 
 # 暴露应用程序运行的端口（如果需要）
-EXPOSE 9099
+EXPOSE 8000
 
 # 启动命令
-CMD ["python", "app.py","--env=prod"]
+CMD ["python", "backend.py","--env=prod"]
