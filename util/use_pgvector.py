@@ -35,11 +35,14 @@ def setup_vector_extension(conn):
 
             # 创建包含向量的表
             cur.execute("""
-                        CREATE TABLE IF NOT EXISTS documents(
+                        CREATE TABLE IF NOT EXISTS business_table_info(
                             id SERIAL PRIMARY KEY,
                             table_name_eng varchar(50),
-                            description TEXT,
-                            embedding vector(1024)  -- 支持最大1536维的向量
+                            table_name_zh varchar(100),
+                            feild_name_eng varchar(50),
+                            feild_name_zh TEXT,
+                            feild_type varchar(50),
+                            ext TEXT
                         );
                         """)
 
@@ -131,12 +134,12 @@ def main():
     # insert_vectors(conn, sample_data)
 
     # 搜索相似向量
-    query_vector = [1.0, 1.0, 1.0]
-    similar_docs = search_similar_table(conn, query_vector)
-
-    logger.info("\n相似文档搜索结果:")
-    for content, distance in similar_docs:
-        logger.info(f"内容: {content}, 距离: {distance}")
+    # query_vector = [1.0, 1.0, 1.0]
+    # similar_docs = search_similar_table(conn, query_vector)
+    #
+    # logger.info("\n相似文档搜索结果:")
+    # for content, distance in similar_docs:
+    #     logger.info(f"内容: {content}, 距离: {distance}")
 
     # 关闭连接
     conn.close()

@@ -24,7 +24,8 @@ async def rag_generate_rule(query : str):
     tables_in_query = [item.strip() for item in tables_in_query.split(',')]
 
     # 将问题向量化
-    query_emb = await use_opanai.generation_vector("query")
+    # query_emb = await use_opanai.generation_vector("query")
+    query_emb = (1,2,3,4)
 
     # 连接pgvector数据库
     pgvector_conn = use_pgvector.connect_to_db()
@@ -39,10 +40,11 @@ async def rag_generate_rule(query : str):
     logger.info(f"【table_name_list】:  {table_name_list}")
 
     # 获得相关表的schema
-    db_client = await use_mysql.get_db()
-    schema = await search_desc_by_table_names(table_name_list, db_client)
+    # db_client = await use_mysql.get_db()
+    # schema = await search_desc_by_table_names(table_name_list, db_client)
     # print(f"【schema】:  {schema}")
-    logger.info(f"【schema】:  {schema}")
+    # logger.info(f"【schema】:  {schema}")
+    schema = ""
 
     # 根据问题搜索相关案例
     similar_case = use_pgvector.search_similar_case(pgvector_conn, query_emb, limit=3)
