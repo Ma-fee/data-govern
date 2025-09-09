@@ -24,7 +24,7 @@ async def rag_generate_rule(query : str):
     tables_in_query = [item.strip() for item in tables_in_query.split(',')]
 
     # 将问题向量化
-    # query_emb = await use_opanai.generation_vector("query")
+    query_emb = await use_opanai.generation_vector("query")
     query_emb = (1,2,3,4)
 
     # 连接pgvector数据库
