@@ -58,7 +58,7 @@ async def generate_sql(request: QueryRequest):
     """
     try:
         # 调用rag_generate_rule方法生成SQL
-        result = await rag_generate_rule(request.query_table)
+        result = await rag_generate_rule(request.query_table, request.query_feild)
         return QueryResponse(rule_list=result)
     except Exception as e:
         # print(e)

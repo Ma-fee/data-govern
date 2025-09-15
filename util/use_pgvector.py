@@ -90,6 +90,30 @@ def search_table_info(conn, query_table, limit=50):
                         """, (query_table, limit))
 
             results = cur.fetchall()
+            # 将结果转换为字典列表
+            columns = [desc[0] for desc in cur.description]
+            results = [dict(zip(columns, row)) for row in results]
+            return results
+    except Exception as e:
+        logger.error(f"查询业务表结构失败: {e}")
+        return []
+
+def search_table_feild_info(conn, query_table, query_feild, limit=50):
+    """搜索相似向量"""
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                        SELECT table_name_eng, table_name_zh, feild_name_eng, feild_name_zh
+                        FROM business_table_info
+                        WHERE table_name_eng = %s
+                            AND feild_name_eng = %s
+                        LIMIT %s
+                        """, (query_table, query_feild, limit))
+
+            results = cur.fetchall()
+            # 将结果转换为字典列表
+            columns = [desc[0] for desc in cur.description]
+            results = [dict(zip(columns, row)) for row in results]
             return results
     except Exception as e:
         logger.error(f"查询业务表结构失败: {e}")

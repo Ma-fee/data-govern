@@ -21,11 +21,15 @@ async def rag_generate_rule(query_table: str, query_feild: str = ''):
     # ----------------------------------------------------------------------
     # 连接pgvector数据库
     pgvector_conn = use_pgvector.connect_to_db()
-    # 搜索数据库表（精准匹配），得到该表的表结构，每一行代表一个字段
-    records = use_pgvector.search_table_info(pgvector_conn, query_table=query_table)
     # 过滤出 feild_name_eng 等于 query_col 的记录
+    records = []
     if query_feild:
+        # 搜索数据库表（精准匹配），得到该表的表结构，每一行代表一个字段
+        records = use_pgvector.search_table_feild_info(pgvector_conn, query_table=query_table, query_feild=query_feild)
         records = [record for record in records if record.get("feild_name_eng") == query_feild]
+    else:
+        # 搜索数据库表（精准匹配），得到该表的表结构，每一行代表一个字段
+        records = use_pgvector.search_table_info(pgvector_conn, query_table=query_table)
 
     # ----------------------------------------------------------------------
     # 步骤 2: 生成候选规则名称列表
@@ -46,7 +50,7 @@ async def rag_generate_rule(query_table: str, query_feild: str = ''):
                 {"role": "user", "content": f"字段名称{feild_name_eng}，字段描述{feild_name_zh}"}
             ]
             ans = await use_opanai.ask_llm(prompt)
-            if ans == "yes":
+            if "yes" in ans:
                 candidate_rule_name = CandidateRuleName(table_name=table_name_eng, feild_name_eng=feild_name_eng,
                                   feild_name_zh=feild_name_zh, candidate_rule_name=f"{table_name_eng}表的{feild_name_eng}的{type}")
                 candidate_rule_name_list.append(candidate_rule_name)
@@ -70,13 +74,6 @@ async def rag_generate_rule(query_table: str, query_feild: str = ''):
         prompt = [
             {"role": "system", "content": f"""
                     你是一名顶级的数字化数据治理专家。你的任务是根据提供的表结构信息，为表中的每一个字段评估其最核心的数据质量属性。
-
-                    数据质量的属性描述如下：
-                    1.  **完整性 (Completeness)**: 主要评估该字段是否允许为空。对于主键、不可或缺的标识等必须存在的字段，此属性至关重要。
-                    2.  **规范性 (Normalization)**: 主要评估该字段的数据格式是否需要遵循特定标准或编码。适用于ID类、代码类、标志位、状态码、类型码等格式固定的字段。
-                    3.  **一致性 (Consistency)**: 主要评估该字段是否需要与其他字段或表的数据保持一致。常用于外键、关联ID、或在不同系统中重复出现但应保持一致的业务编码。
-                    4.  **及时性 (Timeliness)**: 主要评估该字段数据是否与特定时间点或时间范围强相关。适用于所有与时间、日期、时间戳相关的字段，如创建时间、更新日期、业务发生时间等。
-                    5.  **准确性 (Accuracy)**: 主要评估该字段的值是否真实准确地反映了客观事实。适用于姓名、地址、金额、数量、名称、描述性文本等需要与现实世界校验的字段。
 
                     你需要根据案例、表结构、表结构生成满足用户问题的sql，且只需要回复对应sql。
                 
@@ -104,6 +101,8 @@ async def rag_generate_rule(query_table: str, query_feild: str = ''):
         }
         rule_list.append(rule)
 
+    # 关闭数据库连接
+    pgvector_conn.close()
     # ----------------------------------------------------------------------
     # 步骤 7: 输出所有规则
     # ----------------------------------------------------------------------
