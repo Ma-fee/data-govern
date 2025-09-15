@@ -12,7 +12,7 @@ emb_client = AsyncOpenAI(
     base_url=EmbBaseConfig.base_url,
 )
 
-async def generation_rule(prompt):
+async def ask_llm(prompt):
   response = await llm_client.chat.completions.create(
     model=LlmBaseConfig.model_name,
     messages=prompt,

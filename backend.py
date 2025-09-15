@@ -42,10 +42,11 @@ handle_middleware(app)
 
 
 class QueryRequest(BaseModel):
-    query: str
+    query_table: str
+    query_feild: str = ''
 
 class QueryResponse(BaseModel):
-    sql: str
+    rule_list: list[dict[str, str]]
 
 @rule_router.post("/generate_sql", response_model=QueryResponse)
 async def generate_sql(request: QueryRequest):
@@ -57,8 +58,8 @@ async def generate_sql(request: QueryRequest):
     """
     try:
         # 调用rag_generate_rule方法生成SQL
-        result = await rag_generate_rule(request.query)
-        return QueryResponse(sql=result)
+        result = await rag_generate_rule(request.query_table)
+        return QueryResponse(rule_list=result)
     except Exception as e:
         # print(e)
         # print(e.__context__)

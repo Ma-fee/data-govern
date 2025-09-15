@@ -37,11 +37,11 @@ def setup_vector_extension(conn):
             cur.execute("""
                         CREATE TABLE IF NOT EXISTS business_table_info(
                             id SERIAL PRIMARY KEY,
-                            table_name_eng varchar(50),
-                            table_name_zh varchar(100),
-                            feild_name_eng varchar(50),
+                            table_name_eng varchar(256),
+                            table_name_zh varchar(256),
+                            feild_name_eng varchar(256),
                             feild_name_zh TEXT,
-                            feild_type varchar(50),
+                            feild_type varchar(256),
                             ext TEXT
                         );
                         """)
@@ -78,21 +78,21 @@ def insert_vectors(conn, data):
         conn.rollback()
 
 
-def search_similar_table(conn, query_vector, limit=5):
+def search_table_info(conn, query_table, limit=50):
     """搜索相似向量"""
     try:
         with conn.cursor() as cur:
             cur.execute("""
-                        SELECT table_name_eng, description, embedding <=> %s::vector AS distance
-                        FROM documents
-                        ORDER BY distance
+                        SELECT table_name_eng, table_name_zh, feild_name_eng, feild_name_zh
+                        FROM business_table_info
+                        WHERE table_name_eng = %s
                         LIMIT %s
-                        """, (query_vector, limit))
+                        """, (query_table, limit))
 
             results = cur.fetchall()
             return results
     except Exception as e:
-        logger.error(f"搜索相似向量失败: {e}")
+        logger.error(f"查询业务表结构失败: {e}")
         return []
 
 def search_similar_case(conn, query_vector, limit=5):
