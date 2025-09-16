@@ -32,12 +32,6 @@ rule_router = APIRouter(prefix="/rule")
 handle_middleware(app)
 
 
-
-
-
-
-
-
 class QueryRequest(BaseModel):
     query_table: str
     query_feild: str = ''

@@ -98,11 +98,29 @@ async def rag_generate_rule(query_table: str, query_feild: str = ''):
         sql = await use_opanai.ask_llm(prompt)
 
         # ----------------------------------------------------------------------
-        # 步骤 6: 整理规则名称和sql
+        # 步骤 6: 组合成prompt，发给大模型根据规则sql输出简单描述
+        # ----------------------------------------------------------------------
+        prompt = [
+            {"role": "system", "content": f"""
+                            你是一名顶级的数字化数据治理专家。你的任务是根据提供的表结构信息，为表中的每一个字段评估其最核心的数据质量属性。
+
+                            你需要根据质量规则sql，用简洁的文字生成描述。
+
+                            规则SQL：{sql}
+
+                            """},
+            {"role": "user",
+             "content": f"{candidate_rule_name.candidate_rule_name}"}
+        ]
+        des = await use_opanai.ask_llm(prompt)
+
+        # ----------------------------------------------------------------------
+        # 步骤 7: 整理规则名称和sql
         # ----------------------------------------------------------------------
         rule = {
             "rule_name": candidate_rule_name.candidate_rule_name,
-            "sql": sql
+            "sql": sql,
+            "des": des
         }
         rule_list.append(rule)
 
