@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 
-from util import use_pgvector, use_opanai, use_mysql, use_postgresql
-from util.log_util import logger
+from util import use_pgvector, use_opanai
 import json
 
 @dataclass
@@ -35,7 +34,11 @@ async def rag_generate_rule(query_table: str, query_feild: str = ''):
     # 步骤 2: 生成候选规则名称列表
     # ----------------------------------------------------------------------
     # 生成候选规则 candidate_rule_name_list
-    rule_type = ["完整性", "准确性", "规范性", "及时性", "一致性"]
+    rule_type = ["完整性:主要评估该字段是否允许为空。对于主键、不可或缺的标识等必须存在的字段，此属性至关重要。",
+                 "准确性:主要评估该字段的值是否真实准确地反映了客观事实。适用于姓名、地址、金额、数量、名称、描述性文本等需要与现实世界校验的字段。",
+                 "规范性:主要评估该字段的数据格式是否需要遵循特定标准或编码。适用于ID类、代码类、标志位、状态码、类型码等格式固定的字段。",
+                 "及时性:主要评估该字段数据是否与特定时间点或时间范围强相关。适用于所有与时间、日期、时间戳相关的字段，如创建时间、更新日期、业务发生时间等。",
+                 "一致性:主要评估该字段是否需要与其他字段或表的数据保持一致。常用于外键、关联ID、或在不同系统中重复出现但应保持一致的业务编码。"]
     candidate_rule_name_list = []
     for record in records:
         table_name_eng = record.get("table_name_eng", "")
@@ -44,15 +47,17 @@ async def rag_generate_rule(query_table: str, query_feild: str = ''):
         for type in rule_type:
             prompt = [
                 {"role": "system", "content": f"""
-                        你是一个数据治理专家，你需要根据用户输入，判断该表字段是否需要设置{type}要求.
+                        你是一个数据治理专家，你需要根据用户输入的字段描述，判断该表字段是否需要设置{type.split(':')[0]}要求.
                         你只需要回答yes或no
+                        
+                        {type.split(':')[0]}的含义是：{type.split(':')[1]}
                       """},
                 {"role": "user", "content": f"字段名称{feild_name_eng}，字段描述{feild_name_zh}"}
             ]
             ans = await use_opanai.ask_llm(prompt)
             if "yes" in ans:
                 candidate_rule_name = CandidateRuleName(table_name=table_name_eng, feild_name_eng=feild_name_eng,
-                                  feild_name_zh=feild_name_zh, candidate_rule_name=f"{table_name_eng}表的{feild_name_eng}的{type}")
+                                  feild_name_zh=feild_name_zh, candidate_rule_name=f"{table_name_eng}表的{feild_name_eng}的{type.split(':')[0]}")
                 candidate_rule_name_list.append(candidate_rule_name)
 
     # 遍历候选列表

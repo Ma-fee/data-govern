@@ -1,10 +1,7 @@
 # backend.py
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException, Request, APIRouter
+from fastapi import FastAPI, HTTPException, APIRouter
 from pydantic import BaseModel
-import asyncio
-
-from starlette.middleware.cors import CORSMiddleware
 
 from middlewares.handle import handle_middleware
 from rag import rag_generate_rule
