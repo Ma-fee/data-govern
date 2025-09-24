@@ -5,12 +5,18 @@ from pydantic import BaseModel
 
 from middlewares.handle import handle_middleware
 from rag import rag_generate_rule
+from util import use_pgvector
 from util.log_util import logger
 
 
 @asynccontextmanager
 async def lifespan(app : FastAPI):
-    # logger.info(f'{AppConfig.app_name}开始启动，当前运行环境{os.environ.get('APP_ENV', '未读取到环境变量APP_ENV')}')
+    # 初始化表格
+    conn = use_pgvector.connect_to_db()
+    use_pgvector.setup_vector_extension(conn)
+    # 关闭连接
+    conn.close()
+
     logger.info(f'开始启动')
     yield
     logger.info(f'关闭成功')

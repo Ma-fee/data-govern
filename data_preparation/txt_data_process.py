@@ -1,4 +1,4 @@
-from util.use_pgvector import connect_to_db, insert_vectors, search_similar_vectors, setup_vector_extension
+from util.use_pgvector import connect_to_db, insert_vectors, setup_vector_extension
 
 import json
 
