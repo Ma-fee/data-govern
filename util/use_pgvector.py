@@ -1,6 +1,5 @@
 import psycopg2
 from psycopg2.extras import execute_values
-import numpy as np
 
 from env import PgvectorDataBaseConfig
 from util.log_util import logger
@@ -66,8 +65,8 @@ def init_database(conn):
             cur.execute("""
                         CREATE TABLE IF NOT EXISTS "case"(
                             id SERIAL PRIMARY KEY,
-                            table_name,
-                            field_name,
+                            table_name varchar(256),
+                            field_name varchar(256),
                             question TEXT,
                             answer TEXT,
                             embedding vector(1024) -- 支持最大1536维的向量
@@ -164,7 +163,7 @@ def search_er_info(conn, query_table, query_field, limit=10) -> list[dict]:
         return []
 
 
-def search_similar_case(conn, query_vector, limit=5):
+def search_similar_case(conn, query_vector, limit=5) -> list[dict]:
     """搜索相似向量"""
     try:
         with conn.cursor() as cur:
@@ -176,9 +175,31 @@ def search_similar_case(conn, query_vector, limit=5):
                         """, (query_vector, limit))
 
             results = cur.fetchall()
+            # 将结果转换为字典列表
+            columns = [desc[0] for desc in cur.description]
+            results = [dict(zip(columns, row)) for row in results]
             return results
     except Exception as e:
         logger.error(f"搜索相似向量失败: {e}")
+        return []
+
+def search_case(conn, table_name: str, field_name: str, limit=5) -> list[dict]:
+    """搜索相似向量"""
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                        SELECT table_name, field_name, question, answer
+                        FROM "case"
+                        LIMIT %s
+                        """, (table_name, field_name, limit))
+
+            results = cur.fetchall()
+            # 将结果转换为字典列表
+            columns = [desc[0] for desc in cur.description]
+            results = [dict(zip(columns, row)) for row in results]
+            return results
+    except Exception as e:
+        logger.error(f"搜索案例失败: {e}")
         return []
 
 def main():

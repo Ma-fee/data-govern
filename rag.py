@@ -66,11 +66,21 @@ async def rag_generate_rule(query_table: str, query_field: str = '', desc: str='
         # 步骤 3: 知识库案例检索
         # ----------------------------------------------------------------------
         candidate_rule_name_vector = await use_opanai.generation_vector(candidate_rule_name.candidate_rule_name)
-        similar_case = use_pgvector.search_similar_case(pgvector_conn, candidate_rule_name_vector)
-
+        cases = use_pgvector.search_similar_case(pgvector_conn, candidate_rule_name_vector)
+        cases.extend(
+            use_pgvector.search_case(pgvector_conn, candidate_rule_name.table_name, candidate_rule_name.field_name_eng))
         # ----------------------------------------------------------------------
         # 步骤 4: 跨表er关系检索，为了快速项目，跨表er关系直接写到了表结构的字段中文名中了
         # ----------------------------------------------------------------------
+        er_infos = use_pgvector.search_er_info(pgvector_conn, candidate_rule_name.table_name, candidate_rule_name.field_name_eng)
+        er_str = ''
+        for er in er_infos:
+            if candidate_rule_name.table_name == er.get("table_name_eng"):
+                er_str += candidate_rule_name.table_name + '.' + candidate_rule_name.field_name_eng + "->" + er.get("sub_table_name_eng") +  '.' + er.get("sub_field_name_eng")
+            elif candidate_rule_name.table_name == er.get("sub_table_name_eng"):
+                er_str += candidate_rule_name.table_name + '.' + candidate_rule_name.field_name_eng + "->" + er.get("table_name_eng") +  '.' + er.get("field_name_eng")
+            er_str = er_str.rstrip(", ")
+
 
         # ----------------------------------------------------------------------
         # 步骤 5: 组合成prompt（案例、表结构、er），发给大模型生成sql
@@ -87,12 +97,17 @@ async def rag_generate_rule(query_table: str, query_field: str = '', desc: str='
                     字段名: {candidate_rule_name.field_name_eng}
                     字段描述: {candidate_rule_name.field_name_zh}
                     
+                    er关系:
+                    {er_str}
                     
                     参考案例:
-                    {json.dumps(similar_case)}
+                    {json.dumps(cases)}
                     """},
-            {"role": "user",
-             "content": f"{candidate_rule_name.candidate_rule_name}"}
+            {"role": "user", "content": f"""
+                    {candidate_rule_name.candidate_rule_name}
+                    
+                    {desc if desc != '' else '请给出对应的sql'}
+                    """}
         ]
         sql = await use_opanai.ask_llm(prompt)
 
@@ -102,14 +117,13 @@ async def rag_generate_rule(query_table: str, query_field: str = '', desc: str='
         prompt = [
             {"role": "system", "content": f"""
                             你是一名顶级的数字化数据治理专家。你的任务是根据提供的表结构信息，为表中的每一个字段评估其最核心的数据质量属性。
-
-                            你需要根据质量规则sql，用简洁的文字生成描述。
-
-                            规则SQL：{sql}
-
                             """},
-            {"role": "user",
-             "content": f"{candidate_rule_name.candidate_rule_name}"}
+            {"role": "user","content": f"""
+                            你需要根据质量规则sql，用简洁的文字生成描述。
+                            
+                            规则SQL：
+                            {sql}
+                            """}
         ]
         des = await use_opanai.ask_llm(prompt)
 
