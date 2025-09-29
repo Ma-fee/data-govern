@@ -39,9 +39,9 @@ def init_database(conn):
                             id SERIAL PRIMARY KEY,
                             table_name_eng varchar(256),
                             table_name_zh varchar(256),
-                            feild_name_eng varchar(256),
-                            feild_name_zh TEXT,
-                            feild_type varchar(256),
+                            field_name_eng varchar(256),
+                            field_name_zh TEXT,
+                            field_type varchar(256),
                             ext json
                         );
                         """)
@@ -52,12 +52,12 @@ def init_database(conn):
                                 id SERIAL PRIMARY KEY,
                                 table_name_eng varchar(256),
                                 table_name_zh varchar(256),
-                                feild_name_eng varchar(256),
-                                feild_name_zh TEXT,
+                                field_name_eng varchar(256),
+                                field_name_zh TEXT,
                                 sub_table_name_eng varchar(256),
                                 sub_table_name_zh varchar(256),
-                                sub_feild_name_eng varchar(256),
-                                sub_feild_name_zh TEXT,
+                                sub_field_name_eng varchar(256),
+                                sub_field_name_zh TEXT,
                                 ext json
                             );"""
                         )
@@ -66,6 +66,8 @@ def init_database(conn):
             cur.execute("""
                         CREATE TABLE IF NOT EXISTS "case"(
                             id SERIAL PRIMARY KEY,
+                            table_name,
+                            field_name,
                             question TEXT,
                             answer TEXT,
                             embedding vector(1024) -- 支持最大1536维的向量
@@ -101,7 +103,7 @@ def search_table_info(conn, query_table, limit=10) -> list[dict]:
     try:
         with conn.cursor() as cur:
             cur.execute("""
-                        SELECT table_name_eng, table_name_zh, feild_name_eng, feild_name_zh, ext
+                        SELECT table_name_eng, table_name_zh, field_name_eng, field_name_zh, ext
                         FROM business_table_info
                         WHERE table_name_eng = %s
                         LIMIT %s
@@ -116,17 +118,17 @@ def search_table_info(conn, query_table, limit=10) -> list[dict]:
         logger.error(f"查询业务表结构失败: {e}")
         return []
 
-def search_table_feild_info(conn, query_table, query_feild, limit=50) -> list[dict]:
+def search_table_field_info(conn, query_table, query_field, limit=50) -> list[dict]:
     """搜索表结构"""
     try:
         with conn.cursor() as cur:
             cur.execute("""
-                        SELECT table_name_eng, table_name_zh, feild_name_eng, feild_name_zh, ext
+                        SELECT table_name_eng, table_name_zh, field_name_eng, field_name_zh, ext
                         FROM business_table_info
                         WHERE table_name_eng = %s
-                            AND feild_name_eng = %s
+                            AND field_name_eng = %s
                         LIMIT %s
-                        """, (query_table, query_feild, limit))
+                        """, (query_table, query_field, limit))
 
             results = cur.fetchall()
             # 将结果转换为字典列表
@@ -138,19 +140,19 @@ def search_table_feild_info(conn, query_table, query_feild, limit=50) -> list[di
         return []
 
 
-def search_er_info(conn, query_table, query_feild, limit=10) -> list[dict]:
+def search_er_info(conn, query_table, query_field, limit=10) -> list[dict]:
     """搜索表结构"""
     try:
         with conn.cursor() as cur:
             cur.execute("""
-                        SELECT table_name_eng, table_name_zh, feild_name_eng, feild_name_zh, sub_table_name_eng, sub_table_name_zh, sub_feild_name_eng, sub_feild_name_zh, ext
+                        SELECT table_name_eng, table_name_zh, field_name_eng, field_name_zh, sub_table_name_eng, sub_table_name_zh, sub_field_name_eng, sub_field_name_zh, ext
                         FROM business_table_er_info
                         WHERE (table_name_eng = %s
-                                AND feild_name_eng = %s) 
+                                AND field_name_eng = %s) 
                             OR (sub_table_name_eng = %s
-                                AND sub_feild_name_eng = %s) 
+                                AND sub_field_name_eng = %s) 
                         LIMIT %s
-                        """, (query_table, query_feild, limit))
+                        """, (query_table, query_field, limit))
 
             results = cur.fetchall()
             # 将结果转换为字典列表

@@ -6,13 +6,15 @@ import json
 @dataclass
 class CandidateRuleName:
     table_name: str = ''
-    feild_name_eng: str = ''
-    feild_name_zh: str = ''
+    field_name_eng: str = ''
+    field_name_zh: str = ''
     candidate_rule_name: str = ''
 
-async def rag_generate_rule(query_table: str, query_feild: str = ''):
+async def rag_generate_rule(query_table: str, query_field: str = '', desc: str=''):
     if not query_table:
         return "请输入查询表query_table"
+    if not desc and query_field:
+        return "有输入desc时，请必须明确表字段query_field"
 
 
     # ----------------------------------------------------------------------
@@ -20,14 +22,11 @@ async def rag_generate_rule(query_table: str, query_feild: str = ''):
     # ----------------------------------------------------------------------
     # 连接pgvector数据库
     pgvector_conn = use_pgvector.connect_to_db()
-    # 过滤出 feild_name_eng 等于 query_col 的记录
     records = []
-    if query_feild:
+    if query_field:
         # 搜索数据库表（精准匹配），得到该表的表结构，每一行代表一个字段
-        records = use_pgvector.search_table_feild_info(pgvector_conn, query_table=query_table, query_feild=query_feild)
-        records = [record for record in records if record.get("feild_name_eng") == query_feild]
+        records = use_pgvector.search_table_field_info(pgvector_conn, query_table=query_table, query_field=query_field)
     else:
-        # 搜索数据库表（精准匹配），得到该表的表结构，每一行代表一个字段
         records = use_pgvector.search_table_info(pgvector_conn, query_table=query_table)
 
     # ----------------------------------------------------------------------
@@ -42,8 +41,8 @@ async def rag_generate_rule(query_table: str, query_feild: str = ''):
     candidate_rule_name_list = []
     for record in records:
         table_name_eng = record.get("table_name_eng", "")
-        feild_name_eng = record.get("feild_name_eng", "")
-        feild_name_zh = record.get("feild_name_zh", "")
+        field_name_eng = record.get("field_name_eng", "")
+        field_name_zh = record.get("field_name_zh", "")
         for type in rule_type:
             prompt = [
                 {"role": "system", "content": f"""
@@ -52,12 +51,12 @@ async def rag_generate_rule(query_table: str, query_feild: str = ''):
                         
                         {type.split(':')[0]}的含义是：{type.split(':')[1]}
                       """},
-                {"role": "user", "content": f"字段名称{feild_name_eng}，字段描述{feild_name_zh}"}
+                {"role": "user", "content": f"字段名称{field_name_eng}，字段描述{field_name_zh}"}
             ]
             ans = await use_opanai.ask_llm(prompt)
             if "yes" in ans:
-                candidate_rule_name = CandidateRuleName(table_name=table_name_eng, feild_name_eng=feild_name_eng,
-                                  feild_name_zh=feild_name_zh, candidate_rule_name=f"{table_name_eng}表的{feild_name_eng}的{type.split(':')[0]}")
+                candidate_rule_name = CandidateRuleName(table_name=table_name_eng, field_name_eng=field_name_eng,
+                                  field_name_zh=field_name_zh, candidate_rule_name=f"{table_name_eng}表的{field_name_eng}的{type.split(':')[0]}")
                 candidate_rule_name_list.append(candidate_rule_name)
 
     # 遍历候选列表
@@ -85,8 +84,8 @@ async def rag_generate_rule(query_table: str, query_feild: str = ''):
 
                     这是需要你分析的表和字段信息：
                     表名: {candidate_rule_name.table_name}
-                    字段名: {candidate_rule_name.feild_name_eng}
-                    字段描述: {candidate_rule_name.feild_name_zh}
+                    字段名: {candidate_rule_name.field_name_eng}
+                    字段描述: {candidate_rule_name.field_name_zh}
                     
                     
                     参考案例:

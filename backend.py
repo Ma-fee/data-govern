@@ -40,7 +40,7 @@ handle_middleware(app)
 
 class QueryRequest(BaseModel):
     query_table: str
-    query_feild: str = ''
+    query_field: str = ''
 
 class QueryResponse(BaseModel):
     rule_list: list[dict[str, str]]
@@ -55,7 +55,7 @@ async def generate_sql(request: QueryRequest):
     """
     try:
         # 调用rag_generate_rule方法生成SQL
-        result = await rag_generate_rule(request.query_table, request.query_feild)
+        result = await rag_generate_rule(request.query_table, request.query_field)
         return QueryResponse(rule_list=result)
     except Exception as e:
         # print(e)
