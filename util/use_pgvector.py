@@ -169,7 +169,7 @@ def search_similar_case(conn, query_vector, limit=5):
     try:
         with conn.cursor() as cur:
             cur.execute("""
-                        SELECT question, answer, embedding <-> %s::vector AS distance
+                        SELECT table_name, field_name, question, answer, embedding <-> %s::vector AS distance
                         FROM "case"
                         ORDER BY distance
                         LIMIT %s
