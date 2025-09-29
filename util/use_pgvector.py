@@ -96,12 +96,12 @@ def insert_vectors(conn, data):
         conn.rollback()
 
 
-def search_table_info(conn, query_table, limit=50):
-    """搜索相似向量"""
+def search_table_info(conn, query_table, limit=10) -> list[dict]:
+    """搜索表结构"""
     try:
         with conn.cursor() as cur:
             cur.execute("""
-                        SELECT table_name_eng, table_name_zh, feild_name_eng, feild_name_zh
+                        SELECT table_name_eng, table_name_zh, feild_name_eng, feild_name_zh, ext
                         FROM business_table_info
                         WHERE table_name_eng = %s
                         LIMIT %s
@@ -116,12 +116,12 @@ def search_table_info(conn, query_table, limit=50):
         logger.error(f"查询业务表结构失败: {e}")
         return []
 
-def search_table_feild_info(conn, query_table, query_feild, limit=50):
-    """搜索相似向量"""
+def search_table_feild_info(conn, query_table, query_feild, limit=50) -> list[dict]:
+    """搜索表结构"""
     try:
         with conn.cursor() as cur:
             cur.execute("""
-                        SELECT table_name_eng, table_name_zh, feild_name_eng, feild_name_zh
+                        SELECT table_name_eng, table_name_zh, feild_name_eng, feild_name_zh, ext
                         FROM business_table_info
                         WHERE table_name_eng = %s
                             AND feild_name_eng = %s
@@ -136,6 +136,31 @@ def search_table_feild_info(conn, query_table, query_feild, limit=50):
     except Exception as e:
         logger.error(f"查询业务表结构失败: {e}")
         return []
+
+
+def search_er_info(conn, query_table, query_feild, limit=10) -> list[dict]:
+    """搜索表结构"""
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                        SELECT table_name_eng, table_name_zh, feild_name_eng, feild_name_zh, sub_table_name_eng, sub_table_name_zh, sub_feild_name_eng, sub_feild_name_zh, ext
+                        FROM business_table_er_info
+                        WHERE (table_name_eng = %s
+                                AND feild_name_eng = %s) 
+                            OR (sub_table_name_eng = %s
+                                AND sub_feild_name_eng = %s) 
+                        LIMIT %s
+                        """, (query_table, query_feild, limit))
+
+            results = cur.fetchall()
+            # 将结果转换为字典列表
+            columns = [desc[0] for desc in cur.description]
+            results = [dict(zip(columns, row)) for row in results]
+            return results
+    except Exception as e:
+        logger.error(f"查询关系表失败: {e}")
+        return []
+
 
 def search_similar_case(conn, query_vector, limit=5):
     """搜索相似向量"""
