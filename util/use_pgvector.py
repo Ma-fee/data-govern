@@ -26,14 +26,14 @@ def connect_to_db():
         return None
 
 
-def setup_vector_extension(conn):
+def init_database(conn):
     """设置pgvector扩展和向量表"""
     try:
         with conn.cursor() as cur:
             # 启用pgvector扩展
             cur.execute("CREATE EXTENSION IF NOT EXISTS vector")
 
-            # 创建包含向量的表
+            # 创建包含原数据的表
             cur.execute("""
                         CREATE TABLE IF NOT EXISTS business_table_info(
                             id SERIAL PRIMARY KEY,
@@ -42,10 +42,27 @@ def setup_vector_extension(conn):
                             feild_name_eng varchar(256),
                             feild_name_zh TEXT,
                             feild_type varchar(256),
-                            ext TEXT
+                            ext json
                         );
                         """)
 
+            # 创建案例表
+            cur.execute("""
+                        CREATE TABLE IF NOT EXISTS "business_table_er_info"(
+                                id SERIAL PRIMARY KEY,
+                                table_name_eng varchar(256),
+                                table_name_zh varchar(256),
+                                feild_name_eng varchar(256),
+                                feild_name_zh TEXT,
+                                sub_table_name_eng varchar(256),
+                                sub_table_name_zh varchar(256),
+                                sub_feild_name_eng varchar(256),
+                                sub_feild_name_zh TEXT,
+                                ext json
+                            );"""
+                        )
+
+            # 创建案例表
             cur.execute("""
                         CREATE TABLE IF NOT EXISTS "case"(
                             id SERIAL PRIMARY KEY,
@@ -54,6 +71,7 @@ def setup_vector_extension(conn):
                             embedding vector(1024) -- 支持最大1536维的向量
                         );
                         """)
+
             conn.commit()
             # print("成功设置向量扩展和表结构")
     except Exception as e:
@@ -137,13 +155,29 @@ def search_similar_case(conn, query_vector, limit=5):
         return []
 
 def main():
-    # 连接数据库
-    conn = connect_to_db()
-    if not conn:
-        return
+    DB_CONFIG = {
+        "host": "10.23.21.13",
+        "database": "rule_gen",
+        "user": "rule_gen",
+        "password": "rule_gen",
+        "port": 5432
+    }
+    """建立数据库连接"""
+    # # 连接数据库
+    # conn = connect_to_db()
+    # if not conn:
+    #     return
+
+    conn = None
+    try:
+        conn = psycopg2.connect(**DB_CONFIG)
+        logger.info("成功连接到数据库")
+    except Exception as e:
+        logger.error(f"连接数据库失败: {e}")
+        return None
 
     # 设置向量扩展
-    setup_vector_extension(conn)
+    init_database(conn)
 
     # 生成示例数据
     # sample_data = [
@@ -167,6 +201,8 @@ def main():
 
     # 关闭连接
     conn.close()
+
+    return  None
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-from util.use_pgvector import connect_to_db, insert_vectors, setup_vector_extension
+from util.use_pgvector import connect_to_db, insert_vectors, init_database
 
 import json
 
@@ -29,7 +29,7 @@ async def main():
     conn = connect_to_db()
 
     # 设置向量扩展
-    setup_vector_extension(conn)
+    init_database(conn)
 
     json_objects = txt_to_json_objects("（规建域）识别可能涉及的表名及说明1.txt")
 

@@ -13,7 +13,7 @@ from util.log_util import logger
 async def lifespan(app : FastAPI):
     # 初始化表格
     conn = use_pgvector.connect_to_db()
-    use_pgvector.setup_vector_extension(conn)
+    use_pgvector.init_database(conn)
     # 关闭连接
     conn.close()
 
