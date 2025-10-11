@@ -13,7 +13,7 @@ class CandidateRuleName:
 async def rag_generate_rule(query_table: str, query_field: str = '', desc: str=''):
     if not query_table:
         return "请输入查询表query_table"
-    if not desc and query_field:
+    if query_field and not desc:
         return "有输入desc时，请必须明确表字段query_field"
 
 
