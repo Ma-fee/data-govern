@@ -35,7 +35,7 @@ def init_database(conn):
             # 创建包含原数据的表
             cur.execute("""
                         CREATE TABLE IF NOT EXISTS business_table_info(
-                            id SERIAL PRIMARY KEY,
+                            id varchar(32) PRIMARY KEY,
                             table_name_eng varchar(256),
                             table_name_zh varchar(256),
                             field_name_eng varchar(256),
@@ -44,11 +44,15 @@ def init_database(conn):
                             ext json
                         );
                         """)
+            cur.execute("""
+                        CREATE UNIQUE INDEX IF NOT EXISTS unique_table_field_name
+                            ON business_table_info (table_name_eng, field_name_eng);
+                        """)
 
             # 创建案例表
             cur.execute("""
                         CREATE TABLE IF NOT EXISTS "business_table_er_info"(
-                                id SERIAL PRIMARY KEY,
+                                id varchar(32) PRIMARY KEY,
                                 table_name_eng varchar(256),
                                 table_name_zh varchar(256),
                                 field_name_eng varchar(256),
@@ -64,7 +68,7 @@ def init_database(conn):
             # 创建案例表
             cur.execute("""
                         CREATE TABLE IF NOT EXISTS "case"(
-                            id SERIAL PRIMARY KEY,
+                            id varchar(32) PRIMARY KEY,
                             table_name varchar(256),
                             field_name varchar(256),
                             question TEXT,
