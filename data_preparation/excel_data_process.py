@@ -1,12 +1,26 @@
 import pandas as pd
 import asyncio
 import argparse
-
+import random
+import string
 import psycopg2
 from psycopg2.extras import execute_values
 
-from util.random_string import generate_random_string
+def generate_random_string(length=16):
+    """
+    生成指定长度的随机字符串，不包含短横线(-)
 
+    参数:
+        length: 字符串长度，默认16
+
+    返回:
+        随机字符串
+    """
+    # 定义可用字符集：字母(大小写) + 数字
+    characters = string.ascii_letters + string.digits
+    # 随机选择字符并拼接
+    random_str = ''.join(random.choice(characters) for _ in range(length))
+    return random_str
 
 async def load_meta_data_to_pg(excel_file: str, pgvector_conn, type: str="元数据"):
 
