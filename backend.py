@@ -1,10 +1,10 @@
 # backend.py
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException, APIRouter
+from fastapi import FastAPI, HTTPException, APIRouter, UploadFile, File
 from pydantic import BaseModel
 
 from middlewares.handle import handle_middleware
-from rag import rag_generate_rule
+from rag import rag_generate_rule, find_table_relations
 from util import use_pgvector
 from util.log_util import logger
 
@@ -63,6 +63,11 @@ async def generate_sql(request: QueryRequest):
         logger.info(e)
         logger.info(e.__context__)
         raise HTTPException(status_code=500, detail=f"生成SQL时出错: {str(e)}")
+
+@app.post("/findTableRelationsFromFile")
+async def find_table_relations_from_file(file: UploadFile = File(...)):
+    table_relations = await find_table_relations(file)
+    logger.info('table_relations')
 
 @rule_router.get("/health")
 async def health_check():

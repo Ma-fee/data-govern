@@ -12,14 +12,14 @@ emb_client = AsyncOpenAI(
     base_url=EmbBaseConfig.base_url,
 )
 
-async def ask_llm(prompt):
+async def ask_llm(prompt, max_tokens: int=600):
   response = await llm_client.chat.completions.create(
     model=LlmBaseConfig.model_name,
     messages=prompt,
     n = 1,
     stream = False,
     temperature=0.0,
-    max_tokens=600,
+    max_tokens=max_tokens,
     top_p = 1.0,
     frequency_penalty=0.0,
     presence_penalty=0.0,

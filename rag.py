@@ -1,7 +1,16 @@
 from dataclasses import dataclass
 
+from fastapi import UploadFile
+
 from util import use_pgvector, use_opanai
 import json
+
+from util.upload_util import UploadUtil, UPLOAD_PATH
+
+
+# ----------------------------------------------------------------------
+# 生成规则
+# ----------------------------------------------------------------------
 
 @dataclass
 class CandidateRuleName:
@@ -143,3 +152,83 @@ async def rag_generate_rule(query_table: str, query_field: str = '', desc: str='
     # 步骤 7: 输出所有规则
     # ----------------------------------------------------------------------
     return rule_list
+
+
+# ----------------------------------------------------------------------
+# 查找表关系
+# ----------------------------------------------------------------------
+
+import os
+from PyPDF2 import PdfReader
+from docx import Document
+import markdown
+
+async def read_document(file_path):
+    ext = os.path.splitext(file_path)[1].lower()
+    text = ""
+    try:
+        if ext == ".pdf":
+            reader = PdfReader(file_path)
+            for page in reader.pages:
+                text += page.extract_text() or ""
+        elif ext == ".docx":
+            doc = Document(file_path)
+            text = "\n".join([para.text for para in doc.paragraphs])
+        elif ext == ".txt":
+            with open(file_path, "r", encoding="utf-8") as f:
+                text = f.read()
+        elif ext == ".md":
+            with open(file_path, "r", encoding="utf-8") as f:
+                md_text = f.read()
+                text = markdown.markdown(md_text)  # 可选：转 HTML，或直接用原文
+                # 通常直接用 md_text 即可
+                text = md_text
+        else:
+            raise ValueError(f"Unsupported file format: {ext}")
+    except Exception as e:
+        raise RuntimeError(f"Error reading {file_path}: {e}")
+    return text
+
+
+import tiktoken
+
+async def chunk_text(text, max_tokens=2000, model="gpt-3.5-turbo"):
+    """将文本切分为不超过 max_tokens 的块"""
+    tokenizer = tiktoken.encoding_for_model(model)
+    tokens = tokenizer.encode(text)
+    chunks = []
+    for i in range(0, len(tokens), max_tokens):
+        chunk_tokens = tokens[i:i + max_tokens]
+        chunk_text = tokenizer.decode(chunk_tokens)
+        chunks.append(chunk_text)
+    return chunks
+
+
+async def summarize_document(file_path):
+    text = await read_document(file_path)
+    chunks = await chunk_text(text, max_tokens=2000)  # 留出空间给输出
+
+    summaries = []
+    for i, chunk in enumerate(chunks):
+        print(f"Summarizing chunk {i + 1}/{len(chunks)}...")
+        prompt = f"请用中文简要总结以下文档内容：\n\n{chunk}"
+        summary = use_opanai.ask_llm(prompt, max_tokens=500)
+        summaries.append(summary)
+
+    # 最终汇总
+    if len(summaries) == 1:
+        return summaries[0]
+    else:
+        final_prompt = "以下是一份文档的多个部分摘要，请整合成一份完整、连贯的总体摘要：\n\n" + "\n\n".join(summaries)
+        return use_opanai.ask_llm(final_prompt, max_tokens=1000)
+
+async def find_table_relations(file: UploadFile):
+    table_relations = "无发现关系"
+    if not await UploadUtil.check_file_extension(file):
+        raise Exception('文件类型不合法')
+    else:
+        file_name = file.filename
+        await UploadUtil.upload_service(file)
+        table_relations = await summarize_document(os.path.join(UPLOAD_PATH, file_name))
+
+    return table_relations
