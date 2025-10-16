@@ -64,10 +64,10 @@ async def generate_sql(request: QueryRequest):
         logger.info(e.__context__)
         raise HTTPException(status_code=500, detail=f"生成SQL时出错: {str(e)}")
 
-@app.post("/findTableRelationsFromFile")
-async def find_table_relations_from_file(file: UploadFile = File(...)):
-    table_relations = await find_table_relations(file)
-    logger.info('table_relations')
+# @app.post("/findTableRelationsFromFile")
+# async def find_table_relations_from_file(file: UploadFile = File(...)):
+#     table_relations = await find_table_relations(file)
+#     logger.info('table_relations')
 
 @rule_router.get("/health")
 async def health_check():

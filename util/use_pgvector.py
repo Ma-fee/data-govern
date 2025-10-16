@@ -155,7 +155,7 @@ def search_er_info(conn, query_table, query_field, limit=10) -> list[dict]:
                             OR (sub_table_name_eng = %s
                                 AND sub_field_name_eng = %s) 
                         LIMIT %s
-                        """, (query_table, query_field, limit))
+                        """, (query_table, query_field, query_table, query_field, limit))
 
             results = cur.fetchall()
             # 将结果转换为字典列表
@@ -194,6 +194,8 @@ def search_case(conn, table_name: str, field_name: str, limit=5) -> list[dict]:
             cur.execute("""
                         SELECT table_name, field_name, question, answer
                         FROM "case"
+                        WHERE table_name = %s
+                            AND field_name = %s
                         LIMIT %s
                         """, (table_name, field_name, limit))
 
